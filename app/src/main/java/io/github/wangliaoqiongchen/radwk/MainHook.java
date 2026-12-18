@@ -1,4 +1,4 @@
-package com.wangliaoqiongchen.radwk;
+package io.github.wangliaoqiongchen.radwk;
 
 import android.app.Activity;
 import android.content.Intent;

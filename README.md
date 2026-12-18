@@ -63,7 +63,7 @@ LSPosed 日志中应出现:
 
 ## 适配其他版本
 
-Hook 点按 6.9.0 的混淆名写死。App 更新后混淆名会变,需重新反编译新版 APK 定位闸门类,替换 [MainHook.java](app/src/main/java/com/wangliaoqiongchen/radwk/MainHook.java) 里的 `AD_GATE` 与方法名。定位方法:在反编译结果里搜字符串 `"coldSplash"` / `"hotSplash"` / `"scheduleStream"`,引用它们的类即闸门。
+Hook 点按 6.9.0 的混淆名写死。App 更新后混淆名会变,需重新反编译新版 APK 定位闸门类,替换 [MainHook.java](app/src/main/java/io/github/wangliaoqiongchen/radwk/MainHook.java) 里的 `AD_GATE` 与方法名。定位方法:在反编译结果里搜字符串 `"coldSplash"` / `"hotSplash"` / `"scheduleStream"`,引用它们的类即闸门。
 
 ## 边界与声明
 

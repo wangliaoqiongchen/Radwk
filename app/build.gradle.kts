@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace = "com.wangliaoqiongchen.radwk"
+    namespace = "io.github.wangliaoqiongchen.radwk"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.wangliaoqiongchen.Radwk"
+        applicationId = "io.github.wangliaoqiongchen.radwk"
         minSdk = 24
         targetSdk = 34
         versionCode = 690
