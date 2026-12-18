@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WakeUp去广告</string>
+    <string name="module_desc">跳过 WakeUp课程表 6.9.0 的开屏/信息流广告（走 App 自带免广告分支，不碰会员与支付）</string>
+</resources>

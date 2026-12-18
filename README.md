@@ -1,0 +1,76 @@
+# Radwk (WakeUp去广告)
+
+针对 **WakeUp课程表 6.9.0 (versionCode 580)** 的去广告 LSPosed 模块。
+只做一件事:让 App 自身的广告闸门走"免广告"分支——与 App 对 VIP 用户的处理路径相同,不触碰会员、支付或服务端状态。
+
+> [!WARNING]
+> 本模块通过逆向定位 6.9.0 版本的混淆类名实现,其他版本不保证可用。仅限个人学习研究 Android 广告 SDK 工作机制使用。
+
+## 原理
+
+APK 内的广告决策中心是一个混淆类 `o0OOo0oO.o000000O`(smali 描述符 `Lo0OOo0oO/o000000O;`),所有广告位都先经过它的闸门方法:
+
+| 闸门方法 | 广告位 | 无广告返回值 |
+|---|---|---|
+| `OooO0Oo()Z` | coldSplash 冷启动开屏 | `false` |
+| `OooO00o()Z` | hotSplash 热启动开屏 | `false` |
+| `OooO0O0()Z` | scheduleInsert 课表插入广告 | `false` |
+| `OooO0oo()I` | scheduleStream 课表信息流广告 | `-1` |
+| `OooO0OO()Z` | 信息流广告总开关 | `false` |
+
+每个闸门内部依次检查:服务端封禁 → **VIP 用户免广告** → AB 实验分组,全部通过才拉广告。模块把闸门直接替换为免广告分支的返回值,App 自身随即走"不拉广告、直接进主页"的既有代码路径。
+
+两层兜底:
+
+1. `ResumeSplashActivity.o00000O()`(热启动广告页)被抑制,直接走正常 finish 转场。
+2. `com.homework.fastad.core.BaseFastAdSpot.Oooo000(String)`(聚合广告 SDK loadAd 入口,穿山甲/快手/百度/汇川全走这里)仅对开屏广告位(`FastSplashSpot`)置空,信息流等类型放行。
+
+广告 SDK 阵容:穿山甲 CSJ(`com.byazt.*` 为其改名混淆版)、快手 Ksad、百度 Mobads、汇川 ADN,聚合层为作业帮 FastAd。
+
+## 安装
+
+1. 已 root 并装有 LSPosed 的设备
+2. 从 [Releases](../../releases) 下载 APK 安装
+3. LSPosed 管理器 → 模块 → 启用本模块,作用域勾选 WakeUp课程表
+4. 强停 WakeUp课程表 后重新打开(冷启动生效)
+
+## 验证
+
+LSPosed 日志中应出现:
+
+```
+[WakeUpNoAd] module loaded into com.suda.yzune.wakeupschedule
+[WakeUpNoAd] hooked coldSplash gate
+[WakeUpNoAd] hooked hotSplash gate
+[WakeUpNoAd] hooked scheduleInsert gate
+[WakeUpNoAd] hooked streamSwitch gate
+[WakeUpNoAd] hooked scheduleStream gate (int)
+[WakeUpNoAd] hooked ResumeSplashActivity
+[WakeUpNoAd] hooked BaseFastAdSpot.loadAd (splash-only kill)
+```
+
+每次启动/切后台再回来,日志会记录对应闸门的触发。
+
+## 构建
+
+需要 JDK 17+ 与 Android SDK(本地 `local.properties` 指向)。
+
+```powershell
+.\gradlew.bat assembleRelease
+```
+
+产物:`app\build\outputs\apk\release\app-release.apk`。签名需自行配置(`app/build.gradle.kts` 中的 `signingConfigs.release`,keystore 不入库)。
+
+## 适配其他版本
+
+Hook 点按 6.9.0 的混淆名写死。App 更新后混淆名会变,需重新反编译新版 APK 定位闸门类,替换 [MainHook.java](app/src/main/java/com/wangliaoqiongchen/radwk/MainHook.java) 里的 `AD_GATE` 与方法名。定位方法:在反编译结果里搜字符串 `"coldSplash"` / `"hotSplash"` / `"scheduleStream"`,引用它们的类即闸门。
+
+## 边界与声明
+
+- 不解锁 VIP、不修改支付逻辑、不伪造服务端会员状态;仅让本机 App 在广告闸门处走其自身已有的免广告分支。
+- 热启动广告被抑制后,`ResumeSplashActivity` 会立即 finish,表现为从后台切回时直接看到主页(可能少了转场动画)。
+- 本项目与 WakeUp课程表 官方无任何关联。如有侵权请联系删除。
+
+## 许可证
+
+[GPL-3.0](LICENSE) — 任何基于本项目的修改版分发时必须同样以 GPL-3.0 开源。

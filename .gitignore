@@ -1,0 +1,17 @@
+# Gradle
+.gradle/
+build/
+app/build/
+
+# IDE / local env
+local.properties
+.idea/
+*.iml
+
+# Signing (never commit keystores)
+*.keystore
+*.jks
+
+# OS
+Thumbs.db
+desktop.ini
