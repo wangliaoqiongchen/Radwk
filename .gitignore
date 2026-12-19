@@ -8,9 +8,10 @@ local.properties
 .idea/
 *.iml
 
-# Signing (never commit keystores)
+# Signing (never commit keystores or passwords)
 *.keystore
 *.jks
+keystore.properties
 
 # OS
 Thumbs.db

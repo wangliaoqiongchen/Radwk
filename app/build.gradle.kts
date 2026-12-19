@@ -1,5 +1,12 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
+}
+
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
@@ -15,18 +22,22 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            storeFile = rootProject.file("radwk-sign.keystore")
-            storePassword = "REDACTED"
-            keyAlias = "radwk"
-            keyPassword = "REDACTED"
+        if (keystoreProps["storeFile"] != null) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps["storeFile"] as String)
+                storePassword = keystoreProps["storePassword"] as String
+                keyAlias = keystoreProps["keyAlias"] as String
+                keyPassword = keystoreProps["keyPassword"] as String
+            }
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+            if (keystoreProps["storeFile"] != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
