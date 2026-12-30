@@ -1,14 +1,14 @@
 # Radwk (WakeUp去广告)
 
-针对 **WakeUp课程表 6.9.0 (versionCode 580)** 的去广告 LSPosed 模块。
+针对 **WakeUp课程表** 的去广告 LSPosed 模块,目前适配 **7.0.0 (versionCode 590)** 与 **6.9.0 (versionCode 580)**。
 只做一件事:让 App 自身的广告闸门走"免广告"分支——与 App 对 VIP 用户的处理路径相同,不触碰会员、支付或服务端状态。
 
 > [!WARNING]
-> 本模块通过逆向定位 6.9.0 版本的混淆类名实现,其他版本不保证可用。仅限个人学习研究 Android 广告 SDK 工作机制使用。
+> 本模块通过逆向定位各版本的混淆类名实现,其他版本不保证可用。仅限个人学习研究 Android 广告 SDK 工作机制使用。
 
 ## 原理
 
-APK 内的广告决策中心是一个混淆类 `o0OOo0oO.o000000O`(smali 描述符 `Lo0OOo0oO/o000000O;`),所有广告位都先经过它的闸门方法:
+APK 内的广告决策中心是一个混淆类,所有广告位都先经过它的闸门方法:
 
 | 闸门方法 | 广告位 | 无广告返回值 |
 |---|---|---|
@@ -22,10 +22,22 @@ APK 内的广告决策中心是一个混淆类 `o0OOo0oO.o000000O`(smali 描述�
 
 两层兜底:
 
-1. `ResumeSplashActivity.o00000O()`(热启动广告页)被抑制,直接走正常 finish 转场。
-2. `com.homework.fastad.core.BaseFastAdSpot.Oooo000(String)`(聚合广告 SDK loadAd 入口,穿山甲/快手/百度/汇川全走这里)仅对开屏广告位(`FastSplashSpot`)置空,信息流等类型放行。
+1. 热启动广告页 `ResumeSplashActivity` 的广告流程入口被抑制,直接走正常 finish 转场。
+2. 聚合广告 SDK 的 loadAd 入口 `com.homework.fastad.core.BaseFastAdSpot`(穿山甲/快手/百度/汇川全走这里)仅对开屏广告位(`FastSplashSpot`)置空,信息流等类型放行。
 
 广告 SDK 阵容:穿山甲 CSJ(`com.byazt.*` 为其改名混淆版)、快手 Ksad、百度 Mobads、汇川 ADN,聚合层为作业帮 FastAd。
+
+### 各版本的混淆名
+
+每个 App 版本的混淆名不同,模块对下表每个 hook 点逐个尝试、命中即 hook:
+
+| hook 点 | 7.0.0 (590) | 6.9.0 (580) |
+|---|---|---|
+| 闸门类 | `o0Ooo0oo.o00O0000` | `o0OOo0oO.o000000O` |
+| 闸门方法(5 个) | 同上表 | 同上表 |
+| 热启动页广告流程入口 | `o0000oO` | `o00000O` |
+| 热启动页 finish 转场 | `o0000oo` | `o00000O0` |
+| `BaseFastAdSpot` loadAd | `OooOooO(String)` | `Oooo000(String)` |
 
 ## 安装
 
@@ -39,15 +51,17 @@ APK 内的广告决策中心是一个混淆类 `o0OOo0oO.o000000O`(smali 描述�
 LSPosed 日志中应出现:
 
 ```
-[WakeUpNoAd] module loaded into com.suda.yzune.wakeupschedule
+[WakeUpNoAd] ad gate class: o0Ooo0oo.o00O0000
 [WakeUpNoAd] hooked coldSplash gate
 [WakeUpNoAd] hooked hotSplash gate
 [WakeUpNoAd] hooked scheduleInsert gate
 [WakeUpNoAd] hooked streamSwitch gate
 [WakeUpNoAd] hooked scheduleStream gate (int)
-[WakeUpNoAd] hooked ResumeSplashActivity
-[WakeUpNoAd] hooked BaseFastAdSpot.loadAd (splash-only kill)
+[WakeUpNoAd] hooked ResumeSplashActivity (o0000oO)
+[WakeUpNoAd] hooked BaseFastAdSpot.loadAd (splash-only kill, OooOooO)
 ```
+
+(6.9.0 下对应显示 `o0OOo0oO.o000000O`、`o00000O`、`Oooo000`。)如果出现 `FATAL: ad gate class not found for this app version`,说明当前 App 版本尚未适配。
 
 每次启动/切后台再回来,日志会记录对应闸门的触发。
 
@@ -59,11 +73,11 @@ LSPosed 日志中应出现:
 .\gradlew.bat assembleRelease
 ```
 
-产物:`app\build\outputs\apk\release\app-release.apk`。签名需自行配置(`app/build.gradle.kts` 中的 `signingConfigs.release`,keystore 不入库)。
+产物:`app\build\outputs\apk\release\app-release.apk`。签名从项目根目录的 `keystore.properties` 读取(格式见 [app/build.gradle.kts](app/build.gradle.kts) 中的 `signingConfigs`,该文件与 keystore 均不入库;没有该文件时产出未签名包)。
 
 ## 适配其他版本
 
-Hook 点按 6.9.0 的混淆名写死。App 更新后混淆名会变,需重新反编译新版 APK 定位闸门类,替换 [MainHook.java](app/src/main/java/io/github/wangliaoqiongchen/radwk/MainHook.java) 里的 `AD_GATE` 与方法名。定位方法:在反编译结果里搜字符串 `"coldSplash"` / `"hotSplash"` / `"scheduleStream"`,引用它们的类即闸门。
+App 更新后混淆名会变。定位方法:反编译新版 APK,搜字符串 `"coldSplash"` / `"hotSplash"` / `"scheduleStream"` / `"scheduleInsert"`,引用它们的类即闸门类;再核对 `ResumeSplashActivity` 与 `BaseFastAdSpot` 中对应方法的新名字。把新名字加进 [MainHook.java](app/src/main/java/io/github/wangliaoqiongchen/radwk/MainHook.java) 顶部的几个名字数组即可,旧版本的名字保留,这样一个 APK 可同时支持多个版本。
 
 ## 边界与声明
 

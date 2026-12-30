@@ -17,8 +17,8 @@ android {
         applicationId = "io.github.wangliaoqiongchen.radwk"
         minSdk = 24
         targetSdk = 34
-        versionCode = 692
-        versionName = "6.9.2"
+        versionCode = 700
+        versionName = "7.0.0"
     }
 
     signingConfigs {
